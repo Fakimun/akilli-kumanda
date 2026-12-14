@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -81,7 +80,7 @@ class MainActivity : Activity() {
         fun kur(liste: LinearLayout) {
             if (bolum != null) {
                 bolumV = TextView(this@MainActivity).apply {
-                    text = bolum.uppercase(java.util.Locale("tr")); textSize = 12.5f; setTextColor(COK_SOLUK)
+                    text = bolum.uppercase(java.util.Locale(if (Lang.isTr) "tr" else "en")); textSize = 12.5f; setTextColor(COK_SOLUK)
                     letterSpacing = 0.08f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setPadding(px(18), px(18), 0, px(8))
                 }
@@ -141,18 +140,18 @@ class MainActivity : Activity() {
                 gorunum.background = yuvarlak(Color.WHITE, 14)
                 baslikV.setTextColor(Color.BLACK)
                 aciklamaV.setTextColor(Color.argb(150, 0, 0, 0))
-                degerV.setTextColor(when (dg) { "Açık" -> Color.rgb(36, 138, 61); else -> Color.argb(170, 0, 0, 0) })
+                degerV.setTextColor(when (dg) { L("Açık", "On") -> Color.rgb(36, 138, 61); else -> Color.argb(170, 0, 0, 0) })
             } else {
                 gorunum.background = yuvarlak(if (uyari) Color.argb(60, 255, 159, 10) else SATIR, 14)
                 baslikV.setTextColor(Color.WHITE)
                 aciklamaV.setTextColor(SOLUK)
-                degerV.setTextColor(when (dg) { "Açık" -> YESIL; else -> SOLUK })
+                degerV.setTextColor(when (dg) { L("Açık", "On") -> YESIL; else -> SOLUK })
             }
         }
     }
 
     private fun yuvarlak(renk: Int, r: Number) = GradientDrawable().apply { setColor(renk); cornerRadius = px(r).toFloat() }
-    private fun acKapa(b: Boolean) = if (b) "Açık" else "Kapalı"
+    private fun acKapa(b: Boolean) = if (b) L("Açık", "On") else L("Kapalı", "Off")
     private val sv get() = KumandaServisi.aktif
 
     override fun onCreate(b: Bundle?) {
@@ -200,7 +199,7 @@ class MainActivity : Activity() {
         sol.addView(qrKart, LinearLayout.LayoutParams(px(186), px(186)).apply { topMargin = px(26) })
 
         sol.addView(TextView(this).apply {
-            text = "Telefonun kamerasıyla okutun"; textSize = 13f; setTextColor(SOLUK); gravity = Gravity.CENTER
+            text = L("Telefonun kamerasıyla okutun", "Scan with your phone camera"); textSize = 13f; setTextColor(SOLUK); gravity = Gravity.CENTER
             setPadding(0, px(14), 0, px(2))
         })
         adresYazi = TextView(this).apply {
@@ -220,7 +219,7 @@ class MainActivity : Activity() {
         sonYazi = TextView(this).apply { textSize = 13f; setTextColor(SOLUK); gravity = Gravity.CENTER }
         sol.addView(sonYazi)
         sol.addView(TextView(this).apply {
-            text = "iPhone'da Safari → Paylaş → \"Ana Ekrana Ekle\"\nile kumanda bir uygulama gibi açılır."
+            text = L("iPhone'da Safari → Paylaş → \"Ana Ekrana Ekle\"\nile kumanda bir uygulama gibi açılır.", "On iPhone: Safari → Share → \"Add to Home Screen\"\nopens the remote like an app.")
             textSize = 12f; setTextColor(COK_SOLUK); gravity = Gravity.CENTER; setPadding(0, px(6), 0, 0)
             setLineSpacing(0f, 1.15f)
         })
@@ -229,7 +228,7 @@ class MainActivity : Activity() {
         // ---------- Sağ: ayarlar ----------
         val sag = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sag.addView(TextView(this).apply {
-            text = "Ayarlar"; textSize = 26f; setTextColor(Color.WHITE)
+            text = L("Ayarlar", "Settings"); textSize = 26f; setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setPadding(px(14), 0, 0, px(2))
         })
@@ -239,65 +238,65 @@ class MainActivity : Activity() {
             clipChildren = false; clipToPadding = false
         }
 
-        satirlar += Satir("Erişilebilirlik iznini açın", uyari = true,
-            aciklama = { "Kumandanın çalışması için gerekli. OK'ye basın, Akıllı Kumanda'yı açın." },
+        satirlar += Satir(L("Erişilebilirlik iznini açın", "Allow accessibility access"), uyari = true,
+            aciklama = { L("Kumandanın çalışması için gerekli. OK'ye basın, Akıllı Kumanda'yı açın.", "Required for the remote to work. Press OK, then turn on Akıllı Kumanda.") },
             gorunur = { !servisAcik() }) {
             try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Throwable) {}
         }
-        satirlar += Satir("Kumanda", bolum = "Kumanda",
-            aciklama = { if (sv?.calisiyor == true) "Telefondan kullanılabilir" else "Kapalı: telefon bağlanamaz" },
+        satirlar += Satir(L("Kumanda", "Remote"), bolum = L("Kumanda", "Remote"),
+            aciklama = { if (sv?.calisiyor == true) L("Telefondan kullanılabilir", "Ready to use from your phone") else L("Kapalı: telefon bağlanamaz", "Off: phones cannot connect") },
             deger = { acKapa(sv?.calisiyor == true) }, gorunur = { servisAcik() }) {
             val s = sv ?: return@Satir
             if (s.calisiyor) s.durdur() else s.baslat()
             h.postDelayed({ guncelle() }, 400)
         }
-        satirlar += Satir("Kutu açılınca otomatik başlasın",
-            aciklama = { if (Ayarlar.otomatik) "TV her açıldığında kumanda kendiliğinden çalışır" else "Kullanmak için bu ekrandan Kumanda'yı açın" },
+        satirlar += Satir(L("Kutu açılınca otomatik başlasın", "Start with the TV"),
+            aciklama = { if (Ayarlar.otomatik) L("TV her açıldığında kumanda kendiliğinden çalışır", "The remote starts whenever the TV turns on") else L("Kullanmak için bu ekrandan Kumanda'yı açın", "To use it, turn on Remote from this screen") },
             deger = { acKapa(Ayarlar.otomatik) }) { Ayarlar.otomatik = !Ayarlar.otomatik }
-        satirlar += Satir("Açılış bildirimi",
-            aciklama = { "Kutu açılınca sağ üstte kısa bir bildirim" },
+        satirlar += Satir(L("Açılış bildirimi", "Startup message"),
+            aciklama = { L("Kutu açılınca sağ üstte kısa bir bildirim", "A short message at the top right when the TV turns on") },
             deger = { acKapa(Ayarlar.bildirim) }) { Ayarlar.bildirim = !Ayarlar.bildirim }
-        satirlar += Satir("Gerçek kumanda tuşları",
+        satirlar += Satir(L("Gerçek kumanda tuşları", "Real remote buttons"),
             aciklama = {
                 when {
-                    !Ayarlar.gercekTus -> "Kapalı: yön tuşları seçimi kaydırarak çalışır"
-                    Tuslar.durum == "hazir" -> "Tuşlar her uygulamada gerçek kumanda gibi çalışır"
-                    !adbAcik() -> "ADB (ağ hata ayıklaması) kapalı olduğu için kullanılamıyor"
-                    else -> "Hazırlanıyor…"
+                    !Ayarlar.gercekTus -> L("Kapalı: yön tuşları seçimi kaydırarak çalışır", "Off: direction buttons move the selection instead")
+                    Tuslar.durum == "hazir" -> L("Tuşlar her uygulamada gerçek kumanda gibi çalışır", "Buttons work like a real remote in every app")
+                    !adbAcik() -> L("ADB (ağ hata ayıklaması) kapalı olduğu için kullanılamıyor", "Unavailable because ADB (network debugging) is off")
+                    else -> L("Hazırlanıyor…", "Getting ready…")
                 }
             },
             deger = { acKapa(Ayarlar.gercekTus) }) { Ayarlar.gercekTus = !Ayarlar.gercekTus; sv?.ayarDegisti() }
 
-        satirlar += Satir("ADB (ağ hata ayıklaması)",
+        satirlar += Satir(L("ADB (ağ hata ayıklaması)", "ADB (network debugging)"),
             aciklama = {
-                (if (adbAcik()) "Tuşlar her uygulamada çalışır" else "Güvenli mod: bazı ekranlarda sınırlı") +
-                    " · farkı görmek için OK"
+                (if (adbAcik()) L("Tuşlar her uygulamada çalışır", "Buttons work in every app") else L("Güvenli mod: bazı ekranlarda sınırlı", "Safe mode: limited on some screens")) +
+                    L(" · farkı görmek için OK", " · press OK to compare")
             },
             deger = { acKapa(adbAcik()) }) { adbPenceresi() }
 
-        satirlar += Satir("Hız", bolum = "İmleç", secenekli = true,
-            deger = { arrayOf("Yavaş", "Normal", "Hızlı")[Ayarlar.hiz] }) {
+        satirlar += Satir(L("Hız", "Speed"), bolum = L("İmleç", "Cursor"), secenekli = true,
+            deger = { arrayOf(L("Yavaş", "Slow"), L("Normal", "Normal"), L("Hızlı", "Fast"))[Ayarlar.hiz] }) {
             Ayarlar.hiz = (Ayarlar.hiz + it + 3) % 3
         }
-        satirlar += Satir("Boyut", secenekli = true, deger = { arrayOf("Küçük", "Normal", "Büyük")[Ayarlar.boyut] }) {
+        satirlar += Satir(L("Boyut", "Size"), secenekli = true, deger = { arrayOf(L("Küçük", "Small"), L("Normal", "Normal"), L("Büyük", "Large"))[Ayarlar.boyut] }) {
             Ayarlar.boyut = (Ayarlar.boyut + it + 3) % 3; sv?.ayarDegisti()
         }
         val sureler = intArrayOf(5, 10, 30, 60)
-        satirlar += Satir("Gizlenme süresi", secenekli = true,
-            aciklama = { "Fare kullanılmayınca imleç bu süre sonra kaybolur" },
-            deger = { "${Ayarlar.gizleSn} sn" }) {
+        satirlar += Satir(L("Gizlenme süresi", "Hide after"), secenekli = true,
+            aciklama = { L("Fare kullanılmayınca imleç bu süre sonra kaybolur", "The cursor disappears after this long without use") },
+            deger = { L("${Ayarlar.gizleSn} sn", "${Ayarlar.gizleSn} s") }) {
             val i = sureler.indexOf(Ayarlar.gizleSn).coerceAtLeast(0)
             Ayarlar.gizleSn = sureler[(i + it + sureler.size) % sureler.size]
         }
 
-        satirlar += Satir("Telefonda erişim kodu iste", bolum = "Güvenlik",
-            aciklama = { if (Ayarlar.kodIste) "Yeni bağlanan telefon ${Ayarlar.kod} kodunu girmeli" else "Aynı Wi-Fi'daki herkes kumandayı açabilir" },
+        satirlar += Satir(L("Telefonda erişim kodu iste", "Ask for an access code"), bolum = L("Güvenlik", "Security"),
+            aciklama = { if (Ayarlar.kodIste) L("Yeni bağlanan telefon ${Ayarlar.kod} kodunu girmeli", "New phones must enter the code ${Ayarlar.kod}") else L("Aynı Wi-Fi'daki herkes kumandayı açabilir", "Anyone on the same Wi-Fi can open the remote") },
             deger = { acKapa(Ayarlar.kodIste) }) { Ayarlar.kodIste = !Ayarlar.kodIste }
-        satirlar += Satir("Yeni kod oluştur",
-            aciklama = { "Eski kodla bağlanmış telefonlardan yeniden kod istenir" },
+        satirlar += Satir(L("Yeni kod oluştur", "Create a new code"),
+            aciklama = { L("Eski kodla bağlanmış telefonlardan yeniden kod istenir", "Phones that used the old code must enter the new one") },
             gorunur = { Ayarlar.kodIste }) { Ayarlar.yeniKod() }
 
-        satirlar += Satir("Sürüm", bolum = "Hakkında", deger = { surum() }) { }
+        satirlar += Satir(L("Sürüm", "Version"), bolum = L("Hakkında", "About"), deger = { surum() }) { }
 
         satirlar.forEach { it.kur(liste) }
         val kaydir = ScrollView(this).apply {
@@ -321,11 +320,11 @@ class MainActivity : Activity() {
             background = yuvarlak(Color.rgb(28, 28, 30), 26)
         }
         kutu.addView(TextView(this).apply {
-            text = "ADB ne işe yarar?"; textSize = 22f; setTextColor(Color.WHITE)
+            text = L("ADB ne işe yarar?", "What is ADB for?"); textSize = 22f; setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
         })
         kutu.addView(TextView(this).apply {
-            text = "Kumanda, gerçek tuş basabilmek için Android'in geliştirici bağlantısını (ADB) kullanır."
+            text = L("Kumanda, gerçek tuş basabilmek için Android'in geliştirici bağlantısını (ADB) kullanır.", "The remote uses Android's developer connection (ADB) to send real button presses.")
             textSize = 13.5f; setTextColor(SOLUK); setPadding(0, px(4), 0, px(18))
         })
         val kartlar = LinearLayout(this)
@@ -343,7 +342,7 @@ class MainActivity : Activity() {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             })
             if (acik == adbAcik()) bas.addView(TextView(this).apply {
-                text = "ŞU AN"; textSize = 10f; setTextColor(Color.BLACK); letterSpacing = 0.06f
+                text = L("ŞU AN", "NOW"); textSize = 10f; setTextColor(Color.BLACK); letterSpacing = 0.06f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setPadding(px(7), px(2), px(7), px(2)); background = yuvarlak(nokta, 8)
             }, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = px(10) })
@@ -355,19 +354,19 @@ class MainActivity : Activity() {
             }
             return k
         }
-        kartlar.addView(kart("ADB açık", YESIL, true, listOf(
-            "✓  Tuşlar her uygulamada çalışır" to Color.WHITE,
-            "✓  YouTube ve oyunlar dahil" to Color.WHITE,
-            "!  Aynı Wi-Fi'daki biri kutuya bağlanabilir" to TURUNCU,
+        kartlar.addView(kart(L("ADB açık", "ADB on"), YESIL, true, listOf(
+            L("✓  Tuşlar her uygulamada çalışır", "✓  Buttons work in every app") to Color.WHITE,
+            L("✓  YouTube ve oyunlar dahil", "✓  Including YouTube and games") to Color.WHITE,
+            L("!  Aynı Wi-Fi'daki biri kutuya bağlanabilir", "!  Others on your Wi-Fi may connect to the TV") to TURUNCU,
         )), LinearLayout.LayoutParams(px(300), -1).apply { rightMargin = px(12) })
-        kartlar.addView(kart("ADB kapalı", Color.rgb(142, 142, 147), false, listOf(
-            "✓  Daha güvenli" to Color.WHITE,
-            "✓  Menülerde yön tuşları çalışır" to Color.WHITE,
-            "–  YouTube gibi ekranlarda Fare'yi kullanın" to SOLUK,
+        kartlar.addView(kart(L("ADB kapalı", "ADB off"), Color.rgb(142, 142, 147), false, listOf(
+            L("✓  Daha güvenli", "✓  More secure") to Color.WHITE,
+            L("✓  Menülerde yön tuşları çalışır", "✓  Direction buttons work in menus") to Color.WHITE,
+            L("–  YouTube gibi ekranlarda Fare'yi kullanın", "–  Use Mouse in apps such as YouTube") to SOLUK,
         )), LinearLayout.LayoutParams(px(300), -1))
         kutu.addView(kartlar)
         kutu.addView(TextView(this).apply {
-            text = "Ses, Geri, Ana ekran, uygulama açma ve yazı her iki durumda da çalışır."
+            text = L("Ses, Geri, Ana ekran, uygulama açma ve yazı her iki durumda da çalışır.", "Volume, Back, Home, opening apps and typing work either way.")
             textSize = 12.5f; setTextColor(COK_SOLUK); setPadding(px(2), px(14), 0, px(18))
         })
         val dugmeler = LinearLayout(this).apply { gravity = Gravity.END }
@@ -380,12 +379,12 @@ class MainActivity : Activity() {
             setOnFocusChangeListener { v, f -> boya(f); v.animate().scaleX(if (f) 1.06f else 1f).scaleY(if (f) 1.06f else 1f).setDuration(120).start() }
             setOnClickListener { eylem() }
         }
-        val ayarlar = dugme("Geliştirici seçeneklerini aç") {
+        val ayarlar = dugme(L("Geliştirici seçeneklerini aç", "Open developer options")) {
             pencere.dismiss()
             val acildi = try { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); true } catch (_: Throwable) { false }
             if (!acildi) try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Throwable) {}
         }
-        val kapat = dugme("Tamam") { pencere.dismiss() }
+        val kapat = dugme(L("Tamam", "OK")) { pencere.dismiss() }
         dugmeler.addView(ayarlar, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = px(10) })
         dugmeler.addView(kapat)
         kutu.addView(dugmeler, LinearLayout.LayoutParams(-1, -2))
@@ -414,25 +413,35 @@ class MainActivity : Activity() {
     private fun guncelle() {
         val calisiyor = sv?.calisiyor == true
         val (yazi, renk) = when {
-            !servisAcik() -> "İzin bekleniyor" to TURUNCU
-            !calisiyor -> "Kumanda kapalı" to TURUNCU
-            Tuslar.durum == "hazir" -> "Çalışıyor · gerçek tuşlar" to YESIL
-            else -> "Çalışıyor" to YESIL
+            !servisAcik() -> L("İzin bekleniyor", "Waiting for permission") to TURUNCU
+            !calisiyor -> L("Kumanda kapalı", "Remote is off") to TURUNCU
+            Tuslar.durum == "hazir" -> L("Çalışıyor · gerçek tuşlar", "Running · real buttons") to YESIL
+            else -> L("Çalışıyor", "Running") to YESIL
         }
         durumYazi.text = yazi
         durumNokta.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(renk) }
 
         val ip = Ag.ip()
         val adres = if (ip != null) "http://$ip:${Sunucu.PORT}" else null
-        adresYazi.text = adres?.removePrefix("http://") ?: "Ağ bağlantısı yok"
+        adresYazi.text = adres?.removePrefix("http://") ?: L("Ağ bağlantısı yok", "No network connection")
         if (adres != sonAdres) { sonAdres = adres; qr.setImageBitmap(adres?.let { qrCiz(it, 320) }) }
         qrKart.alpha = if (calisiyor) 1f else 0.25f
-        kodHap.text = "Erişim kodu  ${Ayarlar.kod}"
+        kodHap.text = L("Erişim kodu  ${Ayarlar.kod}", "Access code  ${Ayarlar.kod}")
         kodHap.visibility = if (Ayarlar.kodIste) View.VISIBLE else View.GONE
         val son = Sunucu.sonKullanim
-        sonYazi.text = if (son == 0L) "Henüz telefondan kullanılmadı"
-            else "Son kullanım " + DateUtils.getRelativeTimeSpanString(son, System.currentTimeMillis(), DateUtils.SECOND_IN_MILLIS)
+        sonYazi.text = if (son == 0L) L("Henüz telefondan kullanılmadı", "Not used from a phone yet")
+            else sonKullanimYazi(System.currentTimeMillis() - son)
         satirlar.forEach { it.yenidenYaz() }
+    }
+
+    private fun sonKullanimYazi(ms: Long): String {
+        val dk = ms / 60_000
+        return when {
+            dk < 1 -> L("Az önce kullanıldı", "Used just now")
+            dk < 60 -> L("$dk dakika önce kullanıldı", "Used $dk min ago")
+            dk < 1440 -> L("${dk / 60} saat önce kullanıldı", "Used ${dk / 60} h ago")
+            else -> L("${dk / 1440} gün önce kullanıldı", "Used ${dk / 1440} d ago")
+        }
     }
 
     private fun qrCiz(s: String, boy: Int): Bitmap {

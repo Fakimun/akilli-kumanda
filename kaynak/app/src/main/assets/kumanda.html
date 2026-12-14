@@ -271,6 +271,54 @@ header{display:flex;align-items:center;gap:10px;height:44px;flex:none}
 
 <script>
 'use strict';
+// ================= Dil: telefonun dili Türkçeyse Türkçe, değilse İngilizce =================
+const TR = /^tr/i.test(navigator.language || 'tr');
+const T = (tr, en) => TR ? tr : en;
+// Sayfadaki sabit yazıların İngilizcesi (kodun içindekiler T('…', '…') ile yan yana durur)
+const EN = {
+  "Uygulamalar": "Apps",
+  "Açık uygulama. Uygulamaları göster": "Current app. Show apps",
+  "Bağlanıyor…": "Connecting…",
+  "Klavye": "Keyboard",
+  "Hızlı açma": "Quick launch",
+  "Kaydır": "Swipe",
+  "Tuşlar": "Buttons",
+  "Fare": "Mouse",
+  "Sayfayı yukarı kaydır": "Scroll page up",
+  "Sayfayı aşağı kaydır": "Scroll page down",
+  "Yukarı": "Up",
+  "Sağ": "Right",
+  "Aşağı": "Down",
+  "Sol": "Left",
+  "Geri": "Back",
+  "Ana ekran": "Home",
+  "Geri sar": "Rewind",
+  "Oynat / Duraklat": "Play / Pause",
+  "İleri sar": "Fast forward",
+  "Sessiz": "Mute",
+  "Sesi azalt": "Volume down",
+  "Ses": "Volume",
+  "Sesi artır": "Volume up",
+  "Menü": "Menu",
+  "Kapat": "Close",
+  "Ara": "Search",
+  "TV'ye Yaz": "Type on TV",
+  "Yazdıkça TV'de görünür": "Appears on the TV as you type",
+  "Temizle": "Clear",
+  "TV'ye bağlanılamıyor": "Can't reach the TV",
+  "Erişim Kodunu Girin": "Enter Access Code",
+  "Kod, TV'deki Akıllı Kumanda ekranında yazıyor.": "The code is shown in Akıllı Kumanda on the TV.",
+};
+if (!TR) {
+  document.documentElement.lang = 'en';
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Remote';
+  document.querySelectorAll('[aria-label],[placeholder]').forEach(e => ['aria-label', 'placeholder'].forEach(a => { const v = EN[e.getAttribute(a)]; if (v) e.setAttribute(a, v); }));
+  const g = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (g.nextNode()) { const n = g.currentNode, v = EN[n.data.trim()]; if (v) n.data = v; }
+}
+// Aramada büyük/küçük harf ve ı/i farkı önemsizdir ("instagram" → "Instagram")
+const kucuk = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i');
+
 // ================= Simgeler (SF Symbols benzeri) =================
 const SIMGE = {
   izgara:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
@@ -346,8 +394,8 @@ let hataSay = 0;
 function hata() { if (++hataSay >= 2) kopuk(false); }
 function bagli() { hataSay = 0; $('baglanti').classList.remove('on'); $('kok').classList.remove('kopuk'); $('simdi').classList.remove('kopuk'); }
 function kopuk(tvKapali) {
-  $('bagBaslik').textContent = tvKapali ? 'Kumanda TV\'de kapalı' : 'TV\'ye bağlanılamıyor';
-  $('bagYazi').textContent = tvKapali ? 'TV\'de Akıllı Kumanda\'yı açın.' : 'TV açık mı ve aynı Wi-Fi ağında mısınız?';
+  $('bagBaslik').textContent = tvKapali ? T('Kumanda TV\'de kapalı', 'The remote is off on the TV') : T('TV\'ye bağlanılamıyor', 'Can\'t reach the TV');
+  $('bagYazi').textContent = tvKapali ? T('TV\'de Akıllı Kumanda\'yı açın.', 'Open Akıllı Kumanda on the TV.') : T('TV açık mı ve aynı Wi-Fi ağında mısınız?', 'Is the TV on, and are you on the same Wi-Fi?');
   $('baglanti').classList.add('on'); $('kok').classList.add('kopuk'); $('simdi').classList.add('kopuk');
 }
 
@@ -357,7 +405,7 @@ function tus(k, uzun) {
   post('/api/key', uzun ? { k, uzun: true } : { k }).then(r => {
     if (r.yol === 'yok' && Date.now() - uyariZ > 8000) {
       uyariZ = Date.now();
-      balon(k === 'menu' ? 'Menü tuşu bu ekranda kullanılamıyor' : 'Bu ekran yön tuşuna yanıt vermiyor. Fare modunu deneyin ya da TV\'de ADB\'yi açın.', 3000);
+      balon(k === 'menu' ? T('Menü tuşu bu ekranda kullanılamıyor', 'The menu button isn\'t available on this screen') : T('Bu ekran yön tuşuna yanıt vermiyor. Fare modunu deneyin ya da TV\'de ADB\'yi açın.', 'This screen doesn\'t respond to direction buttons. Try Mouse, or turn on ADB on the TV.'), 3000);
     }
   });
 }
@@ -398,8 +446,8 @@ document.querySelectorAll('[data-sayfa]').forEach(b => bagla(b, () => post('/api
 // ================= Mod seçici =================
 const MODLAR = ['kaydir', 'tus', 'fare'];
 const IPUCU = {
-  kaydir: ['kaydir', 'Gezinmek için kaydırın<br>Seçmek için dokunun'],
-  fare: ['dokun', 'İmleci gezdirin, dokunarak tıklayın<br>Kaydırmak için okları kullanın'],
+  kaydir: ['kaydir', T('Gezinmek için kaydırın<br>Seçmek için dokunun', 'Swipe to move<br>Tap to select')],
+  fare: ['dokun', T('İmleci gezdirin, dokunarak tıklayın<br>Kaydırmak için okları kullanın', 'Drag to move, tap to click<br>Use the arrows to scroll')],
   tus: ['', '']
 };
 let mod = 'tus'; // sayfa her açılışta Tuşlar sekmesiyle başlar
@@ -435,7 +483,7 @@ modSec(mod);
   function kaydirBasla(p) {
     K.bas = { x: p.x, y: p.y, t: Date.now() }; K.capa = p; K.adim = 0; K.uzun = false;
     clearTimeout(K.uzunZ); tekrarDur();
-    K.uzunZ = setTimeout(() => { if (!K.adim) { K.uzun = true; tik(); tus('ok', true); dalga(p); balon('Uzun basıldı', 900); } }, 550);
+    K.uzunZ = setTimeout(() => { if (!K.adim) { K.uzun = true; tik(); tus('ok', true); dalga(p); balon(T('Uzun basıldı', 'Long press'), 900); } }, 550);
   }
   function kaydirHareket(p) {
     const dx = p.x - K.capa.x, dy = p.y - K.capa.y;
@@ -471,7 +519,7 @@ modSec(mod);
     F.iki = false; F.hareketli = false; F.uzunOldu = false; F.serit = false;
     F.bas = { x: p.x, y: p.y, t: Date.now() }; F.son = p; parmakGoster(p, true);
     clearTimeout(F.uzunZ);
-    if (!F.serit) F.uzunZ = setTimeout(() => { if (!F.hareketli && !F.iki) { F.uzunOldu = true; tik(); post('/api/mouse', { c: 'long' }); dalga(p); balon('Uzun basıldı', 900); } }, 600);
+    if (!F.serit) F.uzunZ = setTimeout(() => { if (!F.hareketli && !F.iki) { F.uzunOldu = true; tik(); post('/api/mouse', { c: 'long' }); dalga(p); balon(T('Uzun basıldı', 'Long press'), 900); } }, 600);
   }, { passive: false });
 
   y.addEventListener('touchmove', e => {
@@ -568,11 +616,11 @@ function uygDugme(a) {
 }
 function uygCiz() {
   const kutu = $('uygListe');
-  if (!uygulamalar) { kutu.innerHTML = '<div class="bos">Yükleniyor…</div>'; return; }
-  const q = $('ara').value.trim().toLocaleLowerCase('tr');
-  const l = uygulamalar.filter(a => !q || a.n.toLocaleLowerCase('tr').includes(q));
+  if (!uygulamalar) { kutu.innerHTML = '<div class="bos">' + T('Yükleniyor…', 'Loading…') + '</div>'; return; }
+  const q = kucuk($('ara').value.trim());
+  const l = uygulamalar.filter(a => !q || kucuk(a.n).includes(q));
   kutu.innerHTML = '';
-  if (!l.length) { const d = document.createElement('div'); d.className = 'bos'; d.textContent = '"' + $('ara').value + '" bulunamadı'; kutu.appendChild(d); return; }
+  if (!l.length) { const d = document.createElement('div'); d.className = 'bos'; d.textContent = T('"' + $('ara').value + '" bulunamadı', 'No results for "' + $('ara').value + '"'); kutu.appendChild(d); return; }
   const bolum = (baslik, liste) => {
     if (!liste.length) return;
     const h = document.createElement('div'); h.className = 'bolum'; h.textContent = baslik;
@@ -580,38 +628,38 @@ function uygCiz() {
     liste.forEach(a => g.appendChild(uygDugme(a)));
     kutu.append(h, g);
   };
-  if (q) { bolum('Sonuçlar', l); return; }
-  bolum('Sabitlenenler', sabit.map(bul).filter(Boolean));
-  bolum('Tüm Uygulamalar', l);
+  if (q) { bolum(T('Sonuçlar', 'Results'), l); return; }
+  bolum(T('Sabitlenenler', 'Pinned'), sabit.map(bul).filter(Boolean));
+  bolum(T('Tüm Uygulamalar', 'All Apps'), l);
   const n = document.createElement('p'); n.className = 'alt-not';
-  n.textContent = 'Sabitlemek veya kaldırmak için bir uygulamaya basılı tutun.'; kutu.appendChild(n);
+  n.textContent = T('Sabitlemek veya kaldırmak için bir uygulamaya basılı tutun.', 'Touch and hold an app to pin or unpin it.'); kutu.appendChild(n);
 }
 $('ara').addEventListener('input', uygCiz);
 $('ara').addEventListener('keydown', e => {
   // Klavyede "Ara"ya basınca tek sonuç varsa onu aç
   if (e.key !== 'Enter') return;
-  const q = $('ara').value.trim().toLocaleLowerCase('tr');
-  const l = (uygulamalar || []).filter(a => a.n.toLocaleLowerCase('tr').includes(q));
+  const q = kucuk($('ara').value.trim());
+  const l = (uygulamalar || []).filter(a => kucuk(a.n).includes(q));
   if (q && l.length) ac(l[0]);
 });
 
 function sabitle(a) {
   tik();
-  if (sabit.includes(a.p)) { sabit = sabit.filter(p => p !== a.p); balon(a.n + ' sabitlemeden kaldırıldı'); }
-  else { sabit.unshift(a.p); balon(a.n + ' sabitlendi'); }
+  if (sabit.includes(a.p)) { sabit = sabit.filter(p => p !== a.p); balon(a.n + T(' sabitlemeden kaldırıldı', ' unpinned')); }
+  else { sabit.unshift(a.p); balon(a.n + T(' sabitlendi', ' pinned')); }
   sakla('ak-sabit', sabit); uygCiz(); seritCiz();
 }
 function ac(a) {
   tik();
   sonAcilan = [a.p, ...sonAcilan.filter(p => p !== a.p)].slice(0, 12); sakla('ak-son', sonAcilan);
   simdiGoster({ p: a.p, n: a.n }); sayfaKapat();
-  post('/api/launch', { p: a.p }).then(r => { if (!r.ok) balon(a.n + ' açılamadı'); setTimeout(durum, 1500); });
+  post('/api/launch', { p: a.p }).then(r => { if (!r.ok) balon(T(a.n + ' açılamadı', 'Couldn\'t open ' + a.n)); setTimeout(durum, 1500); });
 }
 // Hızlı açma: sabitlenenler + son açılanlar (şu an açık olan hariç)
 function seritCiz() {
   const s = $('serit'); s.innerHTML = '';
   [...sabit, ...sonAcilan.filter(x => !sabit.includes(x))].filter(p => p !== acikPaket).map(bul).filter(Boolean).slice(0, 10).forEach(a => {
-    const b = document.createElement('button'); b.setAttribute('aria-label', a.n + ' aç');
+    const b = document.createElement('button'); b.setAttribute('aria-label', T(a.n + ' aç', 'Open ' + a.n));
     b.innerHTML = '<img alt=""><span></span>'; b.querySelector('img').src = ikon(a.p); b.querySelector('span').textContent = a.n;
     b.addEventListener('click', () => ac(a));
     s.appendChild(b);
@@ -620,15 +668,15 @@ function seritCiz() {
 
 // ================= Klavye: yazdıkça TV'ye gider =================
 let yaziZ = 0, sonGiden = null;
-const YAZI_IPUCU = 'Yazdıklarınız TV\'de seçili arama veya yazı kutusuna anında gider.';
+const YAZI_IPUCU = T('Yazdıklarınız TV\'de seçili arama veya yazı kutusuna anında gider.', 'What you type goes straight to the selected text box on the TV.');
 function yaziDurum(s, hataMi) { const d = $('yaziDurum'); d.textContent = s; d.classList.toggle('hata', !!hataMi); }
 function yaziGonder(enter) {
   const t = $('metin').value;
   if (t === sonGiden && !enter) return;
   sonGiden = t;
   post('/api/text', { t, enter: !!enter }).then(r => {
-    if (r.ok) yaziDurum(enter ? 'Arandı.' : 'TV\'de yazıldı.');
-    else yaziDurum('TV\'de seçili bir yazı kutusu yok. Önce TV\'de arama kutusunu seçin.', true);
+    if (r.ok) yaziDurum(enter ? T('Arandı.', 'Searched.') : T('TV\'de yazıldı.', 'Typed on the TV.'));
+    else yaziDurum(T('TV\'de seçili bir yazı kutusu yok. Önce TV\'de arama kutusunu seçin.', 'No text box is selected on the TV. Select the search box on the TV first.'), true);
   });
 }
 $('klavyeAc').addEventListener('click', () => {
@@ -644,7 +692,7 @@ $('temizle').addEventListener('click', () => { tik(); $('metin').value = ''; yaz
 function simdiGoster(app) {
   const img = $('simdiImg');
   if (!app) {
-    $('simdiAd').textContent = 'Ana Ekran'; img.hidden = true;
+    $('simdiAd').textContent = T('Ana Ekran', 'Home'); img.hidden = true;
     if (acikPaket) { acikPaket = null; seritCiz(); }
     return;
   }
@@ -670,7 +718,7 @@ let girilen = '';
 function kodSor() { if ($('kodOrtu').classList.contains('on')) return; girilen = ''; noktaCiz(); $('kodOrtu').classList.add('on'); }
 function noktaCiz() { [...$('noktalar').children].forEach((n, i) => n.classList.toggle('dolu', i < girilen.length)); }
 ['1','2','3','4','5','6','7','8','9','','0','Sil'].forEach(t => {
-  const b = document.createElement('button'); b.textContent = t;
+  const b = document.createElement('button'); b.textContent = t === 'Sil' ? T('Sil', 'Delete') : t;
   if (!t) b.className = 'bosluk'; if (t === 'Sil') b.className = 'sil';
   b.addEventListener('click', () => {
     if (!t) return; tik();
@@ -681,9 +729,9 @@ function noktaCiz() { [...$('noktalar').children].forEach((n, i) => n.classList.
       else {
         $('noktalar').classList.add('hata');
         setTimeout(() => { $('noktalar').classList.remove('hata'); girilen = ''; noktaCiz(); }, 420);
-        if (r.bekle) balon(r.bekle + ' saniye sonra tekrar deneyin', 3000);
+        if (r.bekle) balon(T(r.bekle + ' saniye sonra tekrar deneyin', 'Try again in ' + r.bekle + ' seconds'), 3000);
       }
-    }).catch(() => balon('TV\'ye ulaşılamadı'));
+    }).catch(() => balon(T('TV\'ye ulaşılamadı', 'Couldn\'t reach the TV')));
   });
   $('tusTakimi').appendChild(b);
 });

@@ -20,6 +20,7 @@ Android TV kutunuzu telefonunuzdan yönetin. Telefona uygulama kurulmaz: TV'deki
 - **TV'ye yazma:** TV'de seçili arama kutusuna telefonun klavyesiyle yazarsınız.
 - **Kutu açılınca kendiliğinden başlar** (isterseniz kapatılır).
 - **Erişim kodu:** isterseniz yeni bağlanan telefonlardan 4 haneli kod istenir.
+- **Türkçe ve İngilizce:** TV'de cihazın, telefonda telefonun diline göre kendiliğinden seçilir.
 - Küçüktür (yaklaşık 200 KB), reklam ve hesap yoktur.
 
 ### Kurulum
@@ -57,7 +58,6 @@ ADB açıksa uygulama kutunun içinden kendi ADB'sine bağlanır. Cihazınız il
 
 ### Bilinen sınırlar
 
-- Arayüz şimdilik yalnızca Türkçedir.
 - Mi TV Stick (Android 9) ve Hiremco Matador Pro (Android 11) üzerinde denendi. TV'ye yazma özelliği gerçek cihazda henüz denenmedi.
 
 ### Derleme
@@ -75,7 +75,7 @@ bash derle.sh
 
 Control your Android TV box from your phone. Nothing to install on the phone: scan the code on the TV and the remote opens in your browser. Works on iPhone and Android.
 
-![Phone remote: buttons, swipe, mouse and apps](ekran-goruntuleri/telefon-kumanda.png)
+![Phone remote: buttons, swipe, mouse and apps](ekran-goruntuleri/phone-remote.png)
 
 ### Features
 
@@ -84,12 +84,13 @@ Control your Android TV box from your phone. Nothing to install on the phone: sc
 - **Volume, play/pause, rewind/fast-forward, Back, Home, Menu.**
 - **Type on the TV** with your phone keyboard, into the selected search box.
 - **Starts with the TV** (can be turned off) and has an optional 4-digit access code.
+- **English and Turkish:** Turkish on devices set to Turkish, English everywhere else. The TV and the phone choose separately.
 - Small (about 200 KB), no ads, no account.
 
 ### Install
 
 1. Download the APK from [Releases](../../releases/latest) and install it on the TV.
-2. Open the app, select the first row (**"Erişilebilirlik iznini açın"**, meaning "Allow accessibility access") and turn on Akıllı Kumanda. The app controls the TV through this permission. If your TV has no accessibility menu, use the two ADB commands [above](#kurulum); they replace any other enabled accessibility service.
+2. Open the app, select **"Allow accessibility access"** and turn on Akıllı Kumanda. The app controls the TV through this permission. If your TV has no accessibility menu, use the two ADB commands [above](#kurulum); they replace any other enabled accessibility service.
 3. Scan the code on the TV with your phone camera. Both must be on the same Wi-Fi.
 4. On iPhone, Safari → Share → **Add to Home Screen** makes it open like an app.
 
@@ -102,13 +103,12 @@ With ADB network debugging on (port 5555), the app connects to the box's own ADB
 ### Security
 
 - Use it only on a home network you trust. Traffic between the phone and the TV is not encrypted.
-- The access code is **off by default**: anyone on the same Wi-Fi can open the remote. Turn it on under Ayarlar → Güvenlik (Settings → Security).
+- The access code is **off by default**: anyone on the same Wi-Fi can open the remote. Turn it on under Settings → Security.
 - Leaving ADB on lets other devices on your network try to connect to the box. Some boxes do not even ask for approval.
 - The app sends no data to the internet; its server runs on the TV (port 8770).
 
 ### Known limits
 
-- The interface is Turkish only for now.
 - Tested on Mi TV Stick (Android 9) and Hiremco Matador Pro (Android 11). Typing on the TV has not been tested on a real device yet.
 
 ### Build

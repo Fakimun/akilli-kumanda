@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Akıllı Kumanda</string>
-    <string name="servis_aciklama">TV kutusunu telefondan yönetmenizi sağlar: fare imleci, dokunma, yön tuşları, ses ve uygulama açma. Telefonunuzdaki tarayıcıdan, ekranda yazan adrese girin.</string>
+    <string name="servis_aciklama">Lets you control your TV from your phone: mouse cursor, taps, direction buttons, volume and opening apps. Open the address shown on the TV in your phone\'s browser.</string>
 </resources>

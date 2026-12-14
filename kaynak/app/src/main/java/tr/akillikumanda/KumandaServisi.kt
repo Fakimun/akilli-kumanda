@@ -405,8 +405,8 @@ class KumandaServisi : AccessibilityService() {
             text = s; textSize = boy; setTextColor(renk)
             if (kalin) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         }.also { yazilar.addView(it) }
-        satir("Akıllı Kumanda hazır", 17f, Color.WHITE, true)
-        satir(if (ip != null) "Telefonda açın: $ip:${Sunucu.PORT}" else "Ağ bağlantısı bekleniyor…", 14f, Color.argb(160, 235, 235, 245))
+        satir(L("Akıllı Kumanda hazır", "Akıllı Kumanda is ready"), 17f, Color.WHITE, true)
+        satir(if (ip != null) L("Telefonda açın: ", "Open on your phone: ") + "$ip:${Sunucu.PORT}" else L("Ağ bağlantısı bekleniyor…", "Waiting for the network…"), 14f, Color.argb(160, 235, 235, 245))
         kutu.alpha = 0f; kutu.translationY = -20 * d
         kutu.animate().alpha(1f).translationY(0f).setStartDelay(100).setDuration(350).start()
         val lp = WindowManager.LayoutParams(
