@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Kumanda">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="/ikon.png">
+<link rel="manifest" href="/manifest.json">
+<title>Akıllı Kumanda</title>
+<style>
+/* iOS sistem renkleri (koyu görünüm) */
+:root{
+  --arka:#000; --y1:#1c1c1e; --y2:#2c2c2e; --y3:#3a3a3c; --ayrac:rgba(84,84,88,.6);
+  --etiket:#fff; --etiket2:rgba(235,235,245,.6); --etiket3:rgba(235,235,245,.3);
+  --mavi:#0a84ff; --yesil:#30d158; --kirmizi:#ff453a; --turuncu:#ff9f0a;
+  --gecis:cubic-bezier(.25,.1,.25,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;background:var(--arka);color:var(--etiket);font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+input{font:inherit;-webkit-user-select:text;user-select:text}
+svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.gizli-dokunsal{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none}
+
+#kok{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;padding:calc(8px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+#kok.kopuk .kontrol{opacity:.45;transition:opacity .3s}
+
+/* ---------- Üst çubuk ---------- */
+header{display:flex;align-items:center;gap:10px;height:44px;flex:none}
+.yuvarlak{width:44px;height:44px;border-radius:50%;background:var(--y1);display:grid;place-items:center;flex:none;transition:transform .15s var(--gecis),background .15s}
+.yuvarlak:active,.yuvarlak.bas{transform:scale(.9);background:var(--y2)}
+.yuvarlak svg{width:22px;height:22px}
+#simdi{flex:1;min-width:0;height:44px;border-radius:22px;background:var(--y1);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px 0 8px;transition:transform .15s var(--gecis)}
+#simdi:active{transform:scale(.97)}
+#simdi img{width:28px;height:28px;border-radius:7px;background:var(--y2);object-fit:cover}
+#simdi .nokta{width:8px;height:8px;border-radius:50%;background:var(--yesil);margin:0 2px 0 8px;flex:none;transition:background .3s}
+#simdi.kopuk .nokta{background:var(--kirmizi)}
+#simdiAd{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#simdi svg{width:14px;height:14px;color:var(--etiket2);stroke-width:2.6}
+
+/* ---------- Hızlı açma şeridi ---------- */
+#serit{display:flex;gap:14px;overflow-x:auto;margin:0 -16px;padding:0 16px;flex:none;scrollbar-width:none;touch-action:pan-x}
+#serit::-webkit-scrollbar{display:none}
+#serit:empty{display:none}
+#serit button{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:54px}
+#serit img{width:50px;height:50px;border-radius:12px;background:var(--y1);object-fit:cover;transition:transform .15s var(--gecis)}
+#serit button:active img{transform:scale(.88)}
+#serit span{font-size:11px;color:var(--etiket2);max-width:58px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Mod seçici (iOS segmented control) ---------- */
+.segment{position:relative;display:flex;height:34px;border-radius:9px;background:var(--y1);padding:2px;flex:none}
+.segment button{flex:1;position:relative;z-index:1;font-size:13.5px;font-weight:600}
+.segment .kayan{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);border-radius:7px;background:var(--y3);box-shadow:0 3px 8px rgba(0,0,0,.25);transition:transform .28s var(--gecis)}
+
+/* ---------- Dokunmatik alan ---------- */
+#yuzey{position:relative;flex:1;min-height:190px;border-radius:28px;background:var(--y1);overflow:hidden;touch-action:none}
+#yuzey::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08);pointer-events:none}
+.ipucu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--etiket3);font-size:15px;text-align:center;line-height:1.5;pointer-events:none;transition:opacity .5s;padding:0 40px}
+.ipucu svg{width:34px;height:34px;stroke-width:1.4}
+#yuzey.kullanildi .ipucu{opacity:0}
+.ok-isaret{position:absolute;color:var(--etiket3);transition:color .15s,transform .15s;pointer-events:none}
+.ok-isaret svg{width:30px;height:30px;stroke-width:2.2}
+.ok-isaret.u{top:12px;left:50%;margin-left:-15px}.ok-isaret.d{bottom:12px;left:50%;margin-left:-15px}
+.ok-isaret.l{left:12px;top:50%;margin-top:-15px}.ok-isaret.r{right:12px;top:50%;margin-top:-15px}
+.ok-isaret.yan{color:#fff;transform:scale(1.3)}
+.parmak{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.2),rgba(255,255,255,0) 68%);pointer-events:none;opacity:0;transition:opacity .2s}
+.dalga{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.5);pointer-events:none;animation:dalga .45s ease-out forwards}
+@keyframes dalga{from{transform:scale(.2);opacity:1}to{transform:scale(1);opacity:0}}
+/* Fare modu: sağ kenarda sayfa kaydırma düğmeleri */
+.sayfa-dug{position:absolute;right:12px;top:50%;display:none;flex-direction:column;gap:10px;transform:translateY(-50%);z-index:2}
+.sayfa-dug button{width:48px;height:48px;border-radius:50%;background:var(--y3);display:grid;place-items:center;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.3);transition:transform .15s var(--gecis),background .15s}
+.sayfa-dug button.bas{transform:scale(.88);background:#48484a}
+.sayfa-dug svg{width:22px;height:22px;stroke-width:2.4}
+#yuzey.fare .sayfa-dug{display:flex}
+#yuzey.fare .ipucu{padding:0 72px}
+#yuzey.fare .ok-isaret{display:none}
+#yuzey.fare{background:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.4px) 0 0/20px 20px,var(--y1)}
+/* Tuşlar modu: yön tuşu */
+.dpad{position:absolute;left:50%;top:50%;height:min(calc(100% - 28px),300px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--y2);display:none;overflow:hidden}
+#yuzey.tus .dpad{display:block}
+#yuzey.tus .ok-isaret,#yuzey.tus .ipucu{display:none}
+.dpad .dilim{position:absolute;inset:0;display:flex;color:var(--etiket2);transition:background .12s}
+.dpad .dilim svg{width:28px;height:28px;stroke-width:2.4}
+.dpad .u{clip-path:polygon(50% 50%,0 0,100% 0);justify-content:center;align-items:flex-start;padding-top:10%}
+.dpad .d{clip-path:polygon(50% 50%,0 100%,100% 100%);justify-content:center;align-items:flex-end;padding-bottom:10%}
+.dpad .l{clip-path:polygon(50% 50%,0 0,0 100%);align-items:center;padding-left:10%}
+.dpad .r{clip-path:polygon(50% 50%,100% 0,100% 100%);align-items:center;justify-content:flex-end;padding-right:10%}
+.dpad .dilim.bas{background:var(--y3);color:#fff}
+.dpad .orta{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:var(--y1);font-size:17px;font-weight:600;box-shadow:0 0 0 .5px rgba(255,255,255,.1);transition:transform .12s var(--gecis),background .12s;z-index:1}
+.dpad .orta.bas{transform:scale(.94);background:var(--y3)}
+
+/* ---------- Alt düğmeler ---------- */
+.dugmeler{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;flex:none}
+.dug{width:100%;max-width:62px;aspect-ratio:1;justify-self:center;border-radius:50%;background:var(--y1);display:grid;place-items:center;transition:transform .15s var(--gecis),background .15s}
+.dug.bas,.dug:active{transform:scale(.9);background:var(--y2)}
+.dug.ana{background:#fff;color:#000}
+.dug.ana.bas,.dug.ana:active{background:#d1d1d6}
+.ses-satir{display:flex;gap:10px;flex:none;height:54px}
+.ses-satir .yuvarlak{width:54px;height:54px}
+.rocker{flex:1;display:flex;align-items:center;border-radius:27px;background:var(--y1);overflow:hidden}
+.rocker button{height:100%;flex:1;display:grid;place-items:center;transition:background .12s}
+.rocker button.bas{background:var(--y2)}
+.rocker .ayir{width:.5px;height:24px;background:var(--ayrac);flex:none}
+.rocker .orta-yazi{flex:none;font-size:13px;color:var(--etiket2);padding:0 10px;display:flex;align-items:center;gap:6px}
+.rocker .orta-yazi svg{width:18px;height:18px}
+
+/* ---------- Ses göstergesi (iOS HUD) ---------- */
+#hud{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-180%);display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:24px;background:rgba(44,44,46,.88);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);z-index:40;transition:transform .35s cubic-bezier(.2,.9,.3,1.15);width:230px}
+#hud.on{transform:translate(-50%,0)}
+#hud svg{width:20px;height:20px}
+#hud .cubuk{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+#hud .cubuk div{height:100%;width:0;background:#fff;border-radius:3px;transition:width .2s}
+
+/* ---------- Bilgi baloncuğu ---------- */
+#balon{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;padding:11px 18px;border-radius:20px;background:rgba(58,58,60,.94);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:14.5px;font-weight:500;max-width:86vw;text-align:center;pointer-events:none;transition:opacity .25s,transform .25s var(--gecis);z-index:70}
+#balon.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Bağlantı şeridi ---------- */
+#baglanti{position:fixed;left:16px;right:16px;top:calc(62px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(58,58,60,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);font-size:14px;z-index:35;transform:translateY(-12px);opacity:0;pointer-events:none;transition:transform .3s var(--gecis),opacity .3s}
+#baglanti.on{transform:none;opacity:1}
+#baglanti b{display:block;font-size:15px;font-weight:600}
+#baglanti span{color:var(--etiket2);font-size:13px}
+.donen{width:20px;height:20px;border-radius:50%;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;animation:don 1s linear infinite;flex:none}
+@keyframes don{to{transform:rotate(360deg)}}
+
+/* ---------- Alt sayfalar ---------- */
+.perde{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}
+.perde.on{opacity:1;pointer-events:auto}
+.sayfa{position:fixed;left:0;right:0;bottom:0;background:var(--y1);border-radius:14px 14px 0 0;z-index:51;transform:translateY(105%);transition:transform .42s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sayfa.on{transform:none}
+.tutamak{width:36px;height:5px;border-radius:3px;background:var(--y3);margin:6px auto 0;flex:none}
+.sayfa-bas{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 10px;flex:none}
+.sayfa-bas h2{font-size:20px;font-weight:700}
+.kapat{width:30px;height:30px;border-radius:50%;background:var(--y2);display:grid;place-items:center;color:var(--etiket2)}
+.kapat svg{width:13px;height:13px;stroke-width:3}
+#uygSayfa{height:88%;height:88dvh}
+.arama{position:relative;margin:0 16px 6px;flex:none}
+.arama svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--etiket2)}
+.arama input{width:100%;height:38px;border-radius:10px;border:0;background:rgba(118,118,128,.24);color:#fff;padding:0 12px 0 34px;outline:none;font-size:17px;-webkit-appearance:none}
+.arama input::placeholder{color:var(--etiket2)}
+.uyg-liste{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px;touch-action:pan-y}
+.bolum{font-size:13px;color:var(--etiket2);text-transform:uppercase;letter-spacing:.3px;margin:16px 4px 12px}
+.izgara{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}
+.uyg{display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;transition:transform .2s var(--gecis)}
+.uyg.bas{transform:scale(.9)}
+.uyg img{width:62px;height:62px;border-radius:14px;background:var(--y2);object-fit:cover}
+.uyg span{font-size:12px;width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uyg .acik-nokta{position:absolute;bottom:-7px;width:4px;height:4px;border-radius:50%;background:var(--etiket2)}
+.uyg .rozet{position:absolute;top:-5px;right:calc(50% - 38px);width:20px;height:20px;border-radius:50%;background:var(--mavi);display:grid;place-items:center;box-shadow:0 0 0 2px var(--y1)}
+.uyg .rozet svg{width:11px;height:11px;stroke:#fff;stroke-width:2.6}
+.alt-not{font-size:12.5px;color:var(--etiket3);text-align:center;margin:24px 0 0}
+.bos{color:var(--etiket2);text-align:center;padding:40px 20px;font-size:15px}
+
+#klavyeSayfa .icerik{padding:2px 16px 16px}
+#metin{width:100%;height:48px;border-radius:12px;border:0;background:rgba(118,118,128,.24);color:#fff;padding:0 14px;outline:none;font-size:17px;-webkit-appearance:none}
+.yazi-durum{font-size:13px;color:var(--etiket2);margin:8px 4px 14px;min-height:34px}
+.yazi-durum.hata{color:var(--turuncu)}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.genis{height:50px;border-radius:14px;background:var(--y2);font-size:17px;font-weight:600;transition:transform .12s,opacity .12s}
+.genis:active{transform:scale(.97);opacity:.85}
+.genis.mavi{background:var(--mavi)}
+
+/* ---------- Erişim kodu (iOS şifre ekranı) ---------- */
+#kodOrtu{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+#kodOrtu.on{display:flex}
+#kodOrtu h2{font-size:21px;font-weight:600;margin-bottom:6px}
+#kodOrtu p{color:var(--etiket2);font-size:15px;margin-bottom:26px;max-width:280px}
+.noktalar{display:flex;gap:22px;margin-bottom:40px}
+.noktalar i{width:13px;height:13px;border-radius:50%;border:1.5px solid #fff;transition:background .1s}
+.noktalar i.dolu{background:#fff}
+.noktalar.hata{animation:titre .4s}
+@keyframes titre{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.tus-takimi{display:grid;grid-template-columns:repeat(3,76px);gap:16px 24px}
+.tus-takimi button{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.14);font-size:32px;font-weight:300;transition:background .1s}
+.tus-takimi button:active{background:rgba(255,255,255,.35)}
+.tus-takimi button.sil,.tus-takimi button.bosluk{background:none;font-size:16px;font-weight:400}
+</style>
+</head>
+<body>
+<label class="gizli-dokunsal" id="dokunsal" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<div id="kok">
+  <header>
+    <button class="yuvarlak" id="uygAc" aria-label="Uygulamalar"><i data-i="izgara"></i></button>
+    <button id="simdi" aria-label="Açık uygulama. Uygulamaları göster">
+      <span class="nokta"></span><img id="simdiImg" alt="" hidden><span id="simdiAd">Bağlanıyor…</span><i data-i="asagi"></i>
+    </button>
+    <button class="yuvarlak" id="klavyeAc" aria-label="Klavye"><i data-i="klavye"></i></button>
+  </header>
+
+  <div id="serit" aria-label="Hızlı açma"></div>
+
+  <div class="segment" id="segment" role="tablist">
+    <span class="kayan"></span>
+    <button data-mod="kaydir" role="tab">Kaydır</button>
+    <button data-mod="tus" role="tab">Tuşlar</button>
+    <button data-mod="fare" role="tab">Fare</button>
+  </div>
+
+  <div id="yuzey" class="kontrol">
+    <div class="ipucu" id="ipucu"></div>
+    <div class="ok-isaret u"><i data-i="yukari"></i></div>
+    <div class="ok-isaret d"><i data-i="asagi"></i></div>
+    <div class="ok-isaret l"><i data-i="sol"></i></div>
+    <div class="ok-isaret r"><i data-i="sag"></i></div>
+    <div class="sayfa-dug"><button data-sayfa="up" data-tekrar aria-label="Sayfayı yukarı kaydır"><i data-i="yukari"></i></button><button data-sayfa="down" data-tekrar aria-label="Sayfayı aşağı kaydır"><i data-i="asagi"></i></button></div>
+    <div class="dpad">
+      <button class="dilim u" data-k="up" data-tekrar aria-label="Yukarı"><i data-i="yukari"></i></button>
+      <button class="dilim r" data-k="right" data-tekrar aria-label="Sağ"><i data-i="sag"></i></button>
+      <button class="dilim d" data-k="down" data-tekrar aria-label="Aşağı"><i data-i="asagi"></i></button>
+      <button class="dilim l" data-k="left" data-tekrar aria-label="Sol"><i data-i="sol"></i></button>
+      <button class="orta" data-k="ok">OK</button>
+    </div>
+    <div class="parmak" id="parmak"></div>
+  </div>
+
+  <div class="dugmeler kontrol">
+    <button class="dug" data-k="back" aria-label="Geri"><i data-i="geri"></i></button>
+    <button class="dug" data-k="home" aria-label="Ana ekran"><i data-i="ev"></i></button>
+    <button class="dug" data-k="rew" data-tekrar aria-label="Geri sar"><i data-i="gerisar"></i></button>
+    <button class="dug ana" data-k="playpause" aria-label="Oynat / Duraklat"><i data-i="oynat"></i></button>
+    <button class="dug" data-k="ff" data-tekrar aria-label="İleri sar"><i data-i="ilerisar"></i></button>
+  </div>
+
+  <div class="ses-satir kontrol">
+    <button class="yuvarlak" data-v="mute" aria-label="Sessiz"><i data-i="sessiz"></i></button>
+    <div class="rocker">
+      <button data-v="down" data-tekrar aria-label="Sesi azalt"><i data-i="eksi"></i></button>
+      <span class="ayir"></span>
+      <span class="orta-yazi"><i data-i="hoparlor"></i>Ses</span>
+      <span class="ayir"></span>
+      <button data-v="up" data-tekrar aria-label="Sesi artır"><i data-i="arti"></i></button>
+    </div>
+    <button class="yuvarlak" data-k="menu" aria-label="Menü"><i data-i="menu"></i></button>
+  </div>
+</div>
+
+<div class="perde" id="perde"></div>
+<section class="sayfa" id="uygSayfa" aria-label="Uygulamalar">
+  <div class="tutamak"></div>
+  <div class="sayfa-bas"><h2>Uygulamalar</h2><button class="kapat" data-kapat aria-label="Kapat"><i data-i="carpi"></i></button></div>
+  <div class="arama"><i data-i="ara"></i><input id="ara" type="search" placeholder="Ara" autocomplete="off" enterkeyhint="search"></div>
+  <div class="uyg-liste" id="uygListe"></div>
+</section>
+
+<section class="sayfa" id="klavyeSayfa" aria-label="Klavye">
+  <div class="tutamak"></div>
+  <div class="sayfa-bas"><h2>TV'ye Yaz</h2><button class="kapat" data-kapat aria-label="Kapat"><i data-i="carpi"></i></button></div>
+  <div class="icerik">
+    <input id="metin" type="text" placeholder="Yazdıkça TV'de görünür" autocomplete="off" autocorrect="off" enterkeyhint="search">
+    <div class="yazi-durum" id="yaziDurum"></div>
+    <div class="iki"><button class="genis" id="temizle">Temizle</button><button class="genis mavi" id="araDug">Ara</button></div>
+  </div>
+</section>
+
+<div id="hud" aria-hidden="true"><i data-i="hoparlor"></i><div class="cubuk"><div></div></div></div>
+<div id="balon" role="status"></div>
+<div id="baglanti" role="alert"><div class="donen"></div><div><b id="bagBaslik">TV'ye bağlanılamıyor</b><span id="bagYazi"></span></div></div>
+
+<div id="kodOrtu">
+  <h2>Erişim Kodunu Girin</h2>
+  <p>Kod, TV'deki Akıllı Kumanda ekranında yazıyor.</p>
+  <div class="noktalar" id="noktalar"><i></i><i></i><i></i><i></i></div>
+  <div class="tus-takimi" id="tusTakimi"></div>
+</div>
+
+<script>
+'use strict';
+// ================= Simgeler (SF Symbols benzeri) =================
+const SIMGE = {
+  izgara:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
+  klavye:'<rect x="2.5" y="6" width="19" height="12.5" rx="2.5"/><path d="M6.5 10h.01M9.5 10h.01M12.5 10h.01M15.5 10h.01M18 10h.01M7.5 14.5h9"/>',
+  yukari:'<path d="m6 14.5 6-6 6 6"/>', asagi:'<path d="m6 9.5 6 6 6-6"/>', sol:'<path d="m14.5 6-6 6 6 6"/>', sag:'<path d="m9.5 6 6 6-6 6"/>',
+  geri:'<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+  ev:'<path d="M4 11 12 4.5l8 6.5"/><path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>',
+  oynat:'<path d="M5.5 5.5v13l8-6.5z" fill="currentColor" stroke="none"/><path d="M16.5 6v12M20 6v12" stroke-width="2.4"/>',
+  gerisar:'<path d="M11.5 6.5 4 12l7.5 5.5zM20 6.5 12.5 12l7.5 5.5z" fill="currentColor" stroke="none"/>',
+  ilerisar:'<path d="M12.5 6.5 20 12l-7.5 5.5zM4 6.5 11.5 12 4 17.5z" fill="currentColor" stroke="none"/>',
+  arti:'<path d="M12 6v12M6 12h12" stroke-width="2.2"/>', eksi:'<path d="M6 12h12" stroke-width="2.2"/>',
+  hoparlor:'<path d="M4 9.5h3l4.5-4v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/>',
+  sessiz:'<path d="M4 9.5h3l4.5-4v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="m15.5 9.5 5 5m0-5-5 5"/>',
+  menu:'<path d="M5 7h14M5 12h14M5 17h14"/>',
+  ara:'<circle cx="10.5" cy="10.5" r="6"/><path d="m19.5 19.5-4.5-4.5"/>',
+  carpi:'<path d="M6 6l12 12M18 6 6 18"/>',
+  raptiye:'<path d="M12 16v5M8.5 3.5h7l-1 6.5 3 3h-11l3-3z"/>',
+  kaydir:'<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4M4 12h16M8 8 4 12l4 4M16 8l4 4-4 4" stroke-width="1.5"/>',
+  dokun:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l4.6 1a2 2 0 0 1 1.5 2.3L17.3 19a2 2 0 0 1-2 1.5h-4.6a2 2 0 0 1-1.6-.8L6 15.5a1.5 1.5 0 0 1 2.2-2L9 14.3"/>'
+};
+function simgeler(kok) {
+  (kok || document).querySelectorAll('i[data-i]').forEach(i => {
+    i.outerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SIMGE[i.dataset.i] || '') + '</svg>';
+  });
+}
+simgeler();
+
+// ================= Yardımcılar =================
+const $ = id => document.getElementById(id);
+const sakla = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const oku = (k, v) => { try { const x = JSON.parse(localStorage.getItem(k)); return x == null ? v : x; } catch (e) { return v; } };
+
+// Dokunsal geri bildirim: Android'de titreşim; iOS 18+'da gizli "switch" tıklaması hafif bir tık hissi verir
+const dokunsalEtiket = $('dokunsal');
+function tik() {
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} return; }
+  try { dokunsalEtiket.click(); } catch (e) {}
+}
+
+// iOS: art arda dokunmada sayfa büyümesin, sayfa sürüklenmesin
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.uyg-liste,#serit,.sayfa-bas,.tutamak')) e.preventDefault(); }, { passive: false });
+
+let balonZ;
+function balon(s, sure) {
+  const b = $('balon'); b.textContent = s; b.classList.add('on');
+  clearTimeout(balonZ); balonZ = setTimeout(() => b.classList.remove('on'), sure || 1800);
+}
+
+// ================= Sunucu =================
+let kod = oku('ak-kod', '');
+function kodCerez() { document.cookie = 'ak_kod=' + kod + '; path=/; max-age=31536000; SameSite=Strict'; }
+if (kod) kodCerez();
+
+function istek(yol, veri) {
+  const gonderilen = kod;
+  const ayar = veri === undefined
+    ? { headers: { 'X-Kod': kod } }
+    : { method: 'POST', headers: { 'X-Kumanda': '1', 'X-Kod': kod, 'Content-Type': 'text/plain' }, body: JSON.stringify(veri) };
+  return fetch(yol, ayar).then(r => {
+    // Kod girilmeden önce yola çıkmış istekler kod ekranını yeniden açmasın
+    if (r.status === 401) { if (gonderilen === kod) kodSor(); throw 'kod'; }
+    if (r.status === 503) { kopuk(true); throw 'kapali'; }
+    bagli();
+    return r.json();
+  });
+}
+const post = (yol, veri) => istek(yol, veri || {}).catch(e => { if (e !== 'kod' && e !== 'kapali') hata(); return { ok: false }; });
+
+// ================= Bağlantı durumu =================
+let hataSay = 0;
+function hata() { if (++hataSay >= 2) kopuk(false); }
+function bagli() { hataSay = 0; $('baglanti').classList.remove('on'); $('kok').classList.remove('kopuk'); $('simdi').classList.remove('kopuk'); }
+function kopuk(tvKapali) {
+  $('bagBaslik').textContent = tvKapali ? 'Kumanda TV\'de kapalı' : 'TV\'ye bağlanılamıyor';
+  $('bagYazi').textContent = tvKapali ? 'TV\'de Akıllı Kumanda\'yı açın.' : 'TV açık mı ve aynı Wi-Fi ağında mısınız?';
+  $('baglanti').classList.add('on'); $('kok').classList.add('kopuk'); $('simdi').classList.add('kopuk');
+}
+
+// ================= Tuşlar ve ses =================
+let uyariZ = 0;
+function tus(k, uzun) {
+  post('/api/key', uzun ? { k, uzun: true } : { k }).then(r => {
+    if (r.yol === 'yok' && Date.now() - uyariZ > 8000) {
+      uyariZ = Date.now();
+      balon(k === 'menu' ? 'Menü tuşu bu ekranda kullanılamıyor' : 'Bu ekran yön tuşuna yanıt vermiyor. Fare modunu deneyin ya da TV\'de ADB\'yi açın.', 3000);
+    }
+  });
+}
+
+let sesSeviye = null, sesMax = 15, sessiz = false, hudZ;
+function hudGoster() {
+  const h = $('hud');
+  h.querySelector('.cubuk div').style.width = (sessiz ? 0 : Math.round(100 * (sesSeviye || 0) / sesMax)) + '%';
+  h.firstElementChild.outerHTML = '<svg viewBox="0 0 24 24">' + SIMGE[sessiz ? 'sessiz' : 'hoparlor'] + '</svg>';
+  h.classList.add('on'); clearTimeout(hudZ); hudZ = setTimeout(() => h.classList.remove('on'), 1500);
+}
+function ses(d) {
+  if (sesSeviye != null) {
+    if (d === 'up') { sesSeviye = Math.min(sesMax, sesSeviye + 1); sessiz = false; }
+    else if (d === 'down') sesSeviye = Math.max(0, sesSeviye - 1);
+    else sessiz = !sessiz;
+    hudGoster();
+  }
+  post('/api/vol', { d }).then(() => setTimeout(durum, 300));
+}
+
+// Basılı tutunca tekrarlayan düğmeler
+function bagla(el, is, aralik) {
+  let z1, z2;
+  const birak = () => { clearTimeout(z1); clearInterval(z2); el.classList.remove('bas'); };
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); el.classList.add('bas'); tik(); is();
+    if (el.hasAttribute('data-tekrar')) z1 = setTimeout(() => { z2 = setInterval(is, aralik || 130); }, aralik ? 600 : 400);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => el.addEventListener(t, birak));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+document.querySelectorAll('[data-k]').forEach(b => bagla(b, () => tus(b.dataset.k)));
+document.querySelectorAll('[data-v]').forEach(b => bagla(b, () => ses(b.dataset.v)));
+// Sayfa kaydırma: her basışta bir kez; basılı tutunca TV'yi yormadan yavaşça tekrarlar
+document.querySelectorAll('[data-sayfa]').forEach(b => bagla(b, () => post('/api/mouse', { c: 'page', d: b.dataset.sayfa }), 700));
+
+// ================= Mod seçici =================
+const MODLAR = ['kaydir', 'tus', 'fare'];
+const IPUCU = {
+  kaydir: ['kaydir', 'Gezinmek için kaydırın<br>Seçmek için dokunun'],
+  fare: ['dokun', 'İmleci gezdirin, dokunarak tıklayın<br>Kaydırmak için okları kullanın'],
+  tus: ['', '']
+};
+let mod = 'tus'; // sayfa her açılışta Tuşlar sekmesiyle başlar
+function modSec(m, dokunsal) {
+  mod = m; if (dokunsal) tik();
+  document.querySelector('.segment .kayan').style.transform = 'translateX(' + (MODLAR.indexOf(m) * 100) + '%)';
+  document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-selected', b.dataset.mod === m));
+  const y = $('yuzey'); y.classList.remove('kaydir', 'tus', 'fare', 'kullanildi'); y.classList.add(m);
+  const [s, t] = IPUCU[m];
+  $('ipucu').innerHTML = (s ? '<i data-i="' + s + '"></i>' : '') + '<div>' + t + '</div>'; simgeler($('ipucu'));
+}
+document.querySelectorAll('[data-mod]').forEach(b => b.addEventListener('click', () => modSec(b.dataset.mod, true)));
+modSec(mod);
+
+// ================= Dokunmatik alan =================
+(function () {
+  const y = $('yuzey'), parmak = $('parmak');
+  const isaret = { up: y.querySelector('.ok-isaret.u'), down: y.querySelector('.ok-isaret.d'), left: y.querySelector('.ok-isaret.l'), right: y.querySelector('.ok-isaret.r') };
+  const yerel = t => { const r = y.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top, w: r.width, h: r.height }; };
+  function dalga(p) { const d = document.createElement('div'); d.className = 'dalga'; d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; y.appendChild(d); setTimeout(() => d.remove(), 500); }
+  function yak(yon) { const e = isaret[yon]; e.classList.add('yan'); setTimeout(() => e.classList.remove('yan'), 160); }
+  function parmakGoster(p, on) { parmak.style.left = p.x + 'px'; parmak.style.top = p.y + 'px'; parmak.style.opacity = on ? 1 : 0; }
+
+  // ---- Kaydır: kaydırma = yön, dokunma = OK, basılı tutma = uzun OK, kenarda tutma = sürekli gezinme ----
+  const K = { bas: null, capa: null, adim: 0, uzunZ: 0, tekrarZ: 0, tekrarI: 0, uzun: false };
+  const ESIK = 32;
+  function tekrarDur() { clearTimeout(K.tekrarZ); clearInterval(K.tekrarI); }
+  function kenardaMi(p, yon) {
+    const pay = 0.2;
+    return (yon === 'up' && p.y < p.h * pay) || (yon === 'down' && p.y > p.h * (1 - pay)) ||
+           (yon === 'left' && p.x < p.w * pay) || (yon === 'right' && p.x > p.w * (1 - pay));
+  }
+  function kaydirBasla(p) {
+    K.bas = { x: p.x, y: p.y, t: Date.now() }; K.capa = p; K.adim = 0; K.uzun = false;
+    clearTimeout(K.uzunZ); tekrarDur();
+    K.uzunZ = setTimeout(() => { if (!K.adim) { K.uzun = true; tik(); tus('ok', true); dalga(p); balon('Uzun basıldı', 900); } }, 550);
+  }
+  function kaydirHareket(p) {
+    const dx = p.x - K.capa.x, dy = p.y - K.capa.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < ESIK) return;
+    const yon = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    clearTimeout(K.uzunZ); tekrarDur();
+    tik(); tus(yon); yak(yon);
+    K.capa = p; K.adim++;
+    if (kenardaMi(p, yon)) K.tekrarZ = setTimeout(() => { K.tekrarI = setInterval(() => { tus(yon); yak(yon); }, 160); }, 380);
+  }
+  function kaydirBitir(p) {
+    clearTimeout(K.uzunZ); tekrarDur();
+    if (K.bas && !K.adim && !K.uzun && Date.now() - K.bas.t < 450) { tik(); tus('ok'); dalga(p); }
+    K.bas = null;
+  }
+
+  // ---- Fare ----
+  const F = { bas: null, son: null, hareketli: false, iki: false, uzunZ: 0, uzunOldu: false, serit: false, bx: 0, by: 0, ucusta: false, kx: 0, ky: 0, kUcusta: false };
+  function fareGonder() {
+    if (F.ucusta || (Math.abs(F.bx) < .5 && Math.abs(F.by) < .5)) return;
+    const dx = F.bx, dy = F.by; F.bx = F.by = 0; F.ucusta = true;
+    post('/api/mouse', { c: 'move', dx, dy }).finally(() => { F.ucusta = false; fareGonder(); });
+  }
+  const orta = ts => { let x = 0, yy = 0; for (const t of ts) { x += t.clientX; yy += t.clientY; } return yerel({ clientX: x / ts.length, clientY: yy / ts.length }); };
+
+  const dugmede = e => e.target.closest && e.target.closest('.sayfa-dug');
+  y.addEventListener('touchstart', e => {
+    if (mod === 'tus' || dugmede(e)) return;
+    e.preventDefault(); y.classList.add('kullanildi');
+    const p = yerel(e.touches[0]);
+    if (mod === 'kaydir') { if (e.touches.length === 1) { kaydirBasla(p); parmakGoster(p, true); } return; }
+    if (e.touches.length >= 2) { F.iki = true; F.ikiDy = 0; clearTimeout(F.uzunZ); F.son = orta(e.touches); return; }
+    F.iki = false; F.hareketli = false; F.uzunOldu = false; F.serit = false;
+    F.bas = { x: p.x, y: p.y, t: Date.now() }; F.son = p; parmakGoster(p, true);
+    clearTimeout(F.uzunZ);
+    if (!F.serit) F.uzunZ = setTimeout(() => { if (!F.hareketli && !F.iki) { F.uzunOldu = true; tik(); post('/api/mouse', { c: 'long' }); dalga(p); balon('Uzun basıldı', 900); } }, 600);
+  }, { passive: false });
+
+  y.addEventListener('touchmove', e => {
+    if (mod === 'tus' || dugmede(e)) return;
+    e.preventDefault();
+    const p = e.touches.length >= 2 ? orta(e.touches) : yerel(e.touches[0]);
+    parmakGoster(p, true);
+    if (mod === 'kaydir') { if (K.bas) kaydirHareket(p); return; }
+    if (!F.son) { F.son = p; return; }
+    const dx = p.x - F.son.x, dy = p.y - F.son.y; F.son = p;
+    if (F.iki || e.touches.length >= 2) { F.ikiDy = (F.ikiDy || 0) + dy; return; }
+    if (F.bas && Math.hypot(p.x - F.bas.x, p.y - F.bas.y) > 8) { F.hareketli = true; clearTimeout(F.uzunZ); }
+    const k = 1.3 + Math.min(Math.hypot(dx, dy) / 7, 2.6); // hızlı hareket = daha uzun yol
+    F.bx += dx * k; F.by += dy * k; fareGonder();
+  }, { passive: false });
+
+  function bitir(e) {
+    if (mod === 'tus' || dugmede(e)) return;
+    e.preventDefault();
+    if (e.touches.length > 0) { if (mod === 'fare') F.son = orta(e.touches); return; }
+    const t = e.changedTouches[0]; const p = t ? yerel(t) : { x: 0, y: 0 };
+    parmakGoster(p, false);
+    if (mod === 'kaydir') { kaydirBitir(p); return; }
+    clearTimeout(F.uzunZ);
+    // İki parmakla kaydırma: hareket başına tek sayfa kaydırma (parmak yukarı = sayfa aşağı)
+    if (F.iki && Math.abs(F.ikiDy || 0) > 40) { tik(); post('/api/mouse', { c: 'page', d: F.ikiDy < 0 ? 'down' : 'up' }); }
+    if (!F.iki && !F.serit && !F.hareketli && !F.uzunOldu && F.bas && Date.now() - F.bas.t < 350) { tik(); post('/api/mouse', { c: 'tap' }); dalga(p); }
+    F.bas = F.son = null; F.iki = false; F.serit = false;
+  }
+  y.addEventListener('touchend', bitir, { passive: false });
+  y.addEventListener('touchcancel', bitir, { passive: false });
+})();
+
+// ================= Uygulamalar =================
+let uygulamalar = oku('ak-uyg', null);
+let sabit = oku('ak-sabit', []);
+let sonAcilan = oku('ak-son', []);
+let acikPaket = null;
+const ikon = p => '/api/ikon?p=' + encodeURIComponent(p);
+const bul = p => (uygulamalar || []).find(a => a.p === p);
+
+function sayfaAc(id) {
+  document.querySelectorAll('.sayfa').forEach(s => s.classList.toggle('on', s.id === id));
+  $('perde').classList.add('on');
+}
+function sayfaKapat() {
+  document.querySelectorAll('.sayfa').forEach(s => s.classList.remove('on'));
+  $('perde').classList.remove('on');
+  if (document.activeElement) document.activeElement.blur();
+}
+$('perde').addEventListener('click', sayfaKapat);
+document.querySelectorAll('[data-kapat]').forEach(b => b.addEventListener('click', sayfaKapat));
+// Başlıktan aşağı çekince sayfa kapanır
+document.querySelectorAll('.sayfa').forEach(s => {
+  let y0 = null;
+  [s.querySelector('.sayfa-bas'), s.querySelector('.tutamak')].forEach(el => {
+    el.addEventListener('touchstart', e => { if (e.target.closest('button')) return; y0 = e.touches[0].clientY; s.style.transition = 'none'; }, { passive: true });
+    el.addEventListener('touchmove', e => { if (y0 == null) return; s.style.transform = 'translateY(' + Math.max(0, e.touches[0].clientY - y0) + 'px)'; }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (y0 == null) return;
+      const d = e.changedTouches[0].clientY - y0; y0 = null;
+      s.style.transition = ''; s.style.transform = '';
+      if (d > 90) sayfaKapat();
+    });
+  });
+});
+
+function uygulamalariAc() {
+  tik(); $('ara').value = ''; uygCiz(); sayfaAc('uygSayfa');
+  $('uygListe').scrollTop = 0;
+  istek('/api/apps').then(l => { uygulamalar = l; sakla('ak-uyg', l); uygCiz(); seritCiz(); }).catch(() => {});
+}
+$('uygAc').addEventListener('click', uygulamalariAc);
+$('simdi').addEventListener('click', uygulamalariAc);
+
+function uygDugme(a) {
+  const b = document.createElement('button'); b.className = 'uyg'; b.dataset.p = a.p;
+  b.innerHTML = '<img alt="" loading="lazy"><span></span>' +
+    (sabit.includes(a.p) ? '<div class="rozet"><i data-i="raptiye"></i></div>' : '') +
+    (a.p === acikPaket ? '<div class="acik-nokta"></div>' : '');
+  b.querySelector('img').src = ikon(a.p); b.querySelector('span').textContent = a.n;
+  simgeler(b);
+  // Dokunma: aç · Basılı tutma: sabitle/kaldır · Kaydırırken hiçbir şey yapma
+  let z = 0, uzun = false, x0 = 0, y0 = 0;
+  b.addEventListener('pointerdown', e => {
+    uzun = false; x0 = e.clientX; y0 = e.clientY; b.classList.add('bas');
+    z = setTimeout(() => { uzun = true; b.classList.remove('bas'); sabitle(a); }, 500);
+  });
+  b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) { clearTimeout(z); b.classList.remove('bas'); } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, () => { clearTimeout(z); b.classList.remove('bas'); }));
+  b.addEventListener('click', () => { if (!uzun) ac(a); });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  return b;
+}
+function uygCiz() {
+  const kutu = $('uygListe');
+  if (!uygulamalar) { kutu.innerHTML = '<div class="bos">Yükleniyor…</div>'; return; }
+  const q = $('ara').value.trim().toLocaleLowerCase('tr');
+  const l = uygulamalar.filter(a => !q || a.n.toLocaleLowerCase('tr').includes(q));
+  kutu.innerHTML = '';
+  if (!l.length) { const d = document.createElement('div'); d.className = 'bos'; d.textContent = '"' + $('ara').value + '" bulunamadı'; kutu.appendChild(d); return; }
+  const bolum = (baslik, liste) => {
+    if (!liste.length) return;
+    const h = document.createElement('div'); h.className = 'bolum'; h.textContent = baslik;
+    const g = document.createElement('div'); g.className = 'izgara';
+    liste.forEach(a => g.appendChild(uygDugme(a)));
+    kutu.append(h, g);
+  };
+  if (q) { bolum('Sonuçlar', l); return; }
+  bolum('Sabitlenenler', sabit.map(bul).filter(Boolean));
+  bolum('Tüm Uygulamalar', l);
+  const n = document.createElement('p'); n.className = 'alt-not';
+  n.textContent = 'Sabitlemek veya kaldırmak için bir uygulamaya basılı tutun.'; kutu.appendChild(n);
+}
+$('ara').addEventListener('input', uygCiz);
+$('ara').addEventListener('keydown', e => {
+  // Klavyede "Ara"ya basınca tek sonuç varsa onu aç
+  if (e.key !== 'Enter') return;
+  const q = $('ara').value.trim().toLocaleLowerCase('tr');
+  const l = (uygulamalar || []).filter(a => a.n.toLocaleLowerCase('tr').includes(q));
+  if (q && l.length) ac(l[0]);
+});
+
+function sabitle(a) {
+  tik();
+  if (sabit.includes(a.p)) { sabit = sabit.filter(p => p !== a.p); balon(a.n + ' sabitlemeden kaldırıldı'); }
+  else { sabit.unshift(a.p); balon(a.n + ' sabitlendi'); }
+  sakla('ak-sabit', sabit); uygCiz(); seritCiz();
+}
+function ac(a) {
+  tik();
+  sonAcilan = [a.p, ...sonAcilan.filter(p => p !== a.p)].slice(0, 12); sakla('ak-son', sonAcilan);
+  simdiGoster({ p: a.p, n: a.n }); sayfaKapat();
+  post('/api/launch', { p: a.p }).then(r => { if (!r.ok) balon(a.n + ' açılamadı'); setTimeout(durum, 1500); });
+}
+// Hızlı açma: sabitlenenler + son açılanlar (şu an açık olan hariç)
+function seritCiz() {
+  const s = $('serit'); s.innerHTML = '';
+  [...sabit, ...sonAcilan.filter(x => !sabit.includes(x))].filter(p => p !== acikPaket).map(bul).filter(Boolean).slice(0, 10).forEach(a => {
+    const b = document.createElement('button'); b.setAttribute('aria-label', a.n + ' aç');
+    b.innerHTML = '<img alt=""><span></span>'; b.querySelector('img').src = ikon(a.p); b.querySelector('span').textContent = a.n;
+    b.addEventListener('click', () => ac(a));
+    s.appendChild(b);
+  });
+}
+
+// ================= Klavye: yazdıkça TV'ye gider =================
+let yaziZ = 0, sonGiden = null;
+const YAZI_IPUCU = 'Yazdıklarınız TV\'de seçili arama veya yazı kutusuna anında gider.';
+function yaziDurum(s, hataMi) { const d = $('yaziDurum'); d.textContent = s; d.classList.toggle('hata', !!hataMi); }
+function yaziGonder(enter) {
+  const t = $('metin').value;
+  if (t === sonGiden && !enter) return;
+  sonGiden = t;
+  post('/api/text', { t, enter: !!enter }).then(r => {
+    if (r.ok) yaziDurum(enter ? 'Arandı.' : 'TV\'de yazıldı.');
+    else yaziDurum('TV\'de seçili bir yazı kutusu yok. Önce TV\'de arama kutusunu seçin.', true);
+  });
+}
+$('klavyeAc').addEventListener('click', () => {
+  tik(); sonGiden = null; yaziDurum(YAZI_IPUCU);
+  sayfaAc('klavyeSayfa'); $('metin').focus();
+});
+$('metin').addEventListener('input', () => { clearTimeout(yaziZ); yaziZ = setTimeout(() => yaziGonder(false), 280); });
+$('metin').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(yaziZ); yaziGonder(true); } });
+$('araDug').addEventListener('click', () => { tik(); clearTimeout(yaziZ); yaziGonder(true); });
+$('temizle').addEventListener('click', () => { tik(); $('metin').value = ''; yaziGonder(false); $('metin').focus(); });
+
+// ================= Durum =================
+function simdiGoster(app) {
+  const img = $('simdiImg');
+  if (!app) {
+    $('simdiAd').textContent = 'Ana Ekran'; img.hidden = true;
+    if (acikPaket) { acikPaket = null; seritCiz(); }
+    return;
+  }
+  $('simdiAd').textContent = app.n;
+  if (acikPaket !== app.p) { img.src = ikon(app.p); acikPaket = app.p; seritCiz(); }
+  img.hidden = false;
+}
+// Ana ekran uygulaması (launcher) "Ana Ekran" olarak gösterilir
+const ANA_EKRANLAR = /launcher|\.home|tvlauncher|leanbacklauncher/i;
+function durum() {
+  if (document.hidden) return;
+  istek('/api/state').then(s => {
+    if (!s.servis) { kopuk(true); return; }
+    simdiGoster(s.app && !ANA_EKRANLAR.test(s.app.p) ? s.app : null);
+    if (s.sesMax) { sesMax = s.sesMax; sesSeviye = s.ses; sessiz = !!s.sessiz; }
+  }).catch(e => { if (e !== 'kod' && e !== 'kapali') hata(); });
+}
+setInterval(durum, 2500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) durum(); });
+
+// ================= Erişim kodu =================
+let girilen = '';
+function kodSor() { if ($('kodOrtu').classList.contains('on')) return; girilen = ''; noktaCiz(); $('kodOrtu').classList.add('on'); }
+function noktaCiz() { [...$('noktalar').children].forEach((n, i) => n.classList.toggle('dolu', i < girilen.length)); }
+['1','2','3','4','5','6','7','8','9','','0','Sil'].forEach(t => {
+  const b = document.createElement('button'); b.textContent = t;
+  if (!t) b.className = 'bosluk'; if (t === 'Sil') b.className = 'sil';
+  b.addEventListener('click', () => {
+    if (!t) return; tik();
+    if (t === 'Sil') girilen = girilen.slice(0, -1); else if (girilen.length < 4) girilen += t;
+    noktaCiz();
+    if (girilen.length === 4) fetch('/api/kod', { method: 'POST', body: JSON.stringify({ k: girilen }) }).then(r => r.json()).then(r => {
+      if (r.ok) { kod = girilen; sakla('ak-kod', kod); kodCerez(); $('kodOrtu').classList.remove('on'); durum(); uygulamaListesi(); }
+      else {
+        $('noktalar').classList.add('hata');
+        setTimeout(() => { $('noktalar').classList.remove('hata'); girilen = ''; noktaCiz(); }, 420);
+        if (r.bekle) balon(r.bekle + ' saniye sonra tekrar deneyin', 3000);
+      }
+    }).catch(() => balon('TV\'ye ulaşılamadı'));
+  });
+  $('tusTakimi').appendChild(b);
+});
+
+// ================= Başlangıç =================
+function uygulamaListesi() { istek('/api/apps').then(l => { uygulamalar = l; sakla('ak-uyg', l); seritCiz(); }).catch(() => {}); }
+seritCiz();
+durum();
+uygulamaListesi();
+</script>
+</body>
+</html>

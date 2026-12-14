@@ -1,0 +1,16 @@
+# Derleme çıktıları
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# İmza anahtarı ve şifreleri: ASLA paylaşmayın
+*.keystore
+*.jks
+keystore.properties
+
